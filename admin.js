@@ -169,7 +169,9 @@ function updateProductSelects() {
     productCollectionSelect.append(option);
   });
 
-  const productOptions = products.map((product) => {
+  const visibleProducts =
+    window.CoutureAdminProductVisibility.getVisibleProducts(products);
+  const productOptions = visibleProducts.map((product) => {
     const collection = collections.find(
       (item) => item.id === product.collection_id,
     );
@@ -189,7 +191,7 @@ function updateProductSelects() {
   productForm.querySelector('button[type="submit"]').disabled =
     collections.length === 0;
   variantForm.querySelector('button[type="submit"]').disabled =
-    products.length === 0;
+    visibleProducts.length === 0;
 }
 
 function renderCollections() {
@@ -254,14 +256,16 @@ function renderCollections() {
 
 function renderProducts() {
   productList.replaceChildren();
-  if (products.length === 0) {
+  const visibleProducts =
+    window.CoutureAdminProductVisibility.getVisibleProducts(products);
+  if (visibleProducts.length === 0) {
     productList.append(
       makeElement("p", "empty-state", "No products have been created."),
     );
     return;
   }
 
-  products.forEach((product) => {
+  visibleProducts.forEach((product) => {
     const card = makeElement("article", "catalogue-item product-admin-card");
     const image = document.createElement("img");
     image.alt = product.name;
