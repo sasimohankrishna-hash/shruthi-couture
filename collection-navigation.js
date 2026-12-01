@@ -31,6 +31,35 @@
       .replace(/^-|-$/g, "");
   }
 
+  function deduplicateCollections(collections) {
+    const groups = new Map();
+    const keep = new Set();
+    for (const collection of Array.isArray(collections) ? collections : []) {
+      const key = normalizeKey(collection.name);
+      if (!key) {
+        keep.add(collection);
+        continue;
+      }
+      const group = groups.get(key) || [];
+      group.push(collection);
+      groups.set(key, group);
+    }
+
+    for (const group of groups.values()) {
+      const populated = group.filter(
+        (collection) =>
+          Array.isArray(collection.products) && collection.products.length > 0,
+      );
+      for (const collection of populated.length > 0 ? populated : [group[0]]) {
+        keep.add(collection);
+      }
+    }
+
+    return (Array.isArray(collections) ? collections : []).filter((collection) =>
+      keep.has(collection),
+    );
+  }
+
   function getNavigationEntries(collections) {
     const remaining = Array.isArray(collections) ? [...collections] : [];
     const featured = FEATURED_COLLECTIONS.map((item) => {
@@ -53,5 +82,5 @@
     );
   }
 
-  return { getNavigationEntries };
+  return { deduplicateCollections, getNavigationEntries };
 });

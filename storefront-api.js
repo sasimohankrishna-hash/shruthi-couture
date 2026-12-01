@@ -44,8 +44,12 @@
   }
 
   window.CoutureApi = Object.freeze({
-    getCollections() {
-      return request("/api/collections");
+    getCollections({ includeProducts = false } = {}) {
+      return request(
+        includeProducts
+          ? "/api/collections?include=products"
+          : "/api/collections",
+      );
     },
     getCollection(identifier) {
       return request(`/api/collections/${encodeURIComponent(identifier)}`);

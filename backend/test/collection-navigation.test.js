@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  deduplicateCollections,
   getNavigationEntries,
 } = require("../../collection-navigation");
 
@@ -17,6 +18,48 @@ test("featured category links remain visible when the API has no collections", (
       { name: "Fine Fabrics", slug: "fine-fabrics", collection: null },
     ],
   );
+});
+
+test("duplicate home collections retain the entry containing products", () => {
+  const emptyDuplicate = {
+    name: "men's kurtas",
+    slug: "empty-mens-kurtas",
+    products: [],
+  };
+  const populatedCollection = {
+    name: "Men’s Kurtas",
+    slug: "mens-kurtas",
+    products: [{ name: "Sherwani" }],
+  };
+  const fineFabrics = {
+    name: "Fine Fabrics",
+    slug: "fine-fabrics",
+    products: [],
+  };
+
+  assert.deepEqual(
+    deduplicateCollections([
+      emptyDuplicate,
+      populatedCollection,
+      fineFabrics,
+    ]),
+    [populatedCollection, fineFabrics],
+  );
+});
+
+test("duplicate populated collections remain visible rather than hiding products", () => {
+  const first = {
+    name: "Men's Kurtas",
+    slug: "mens-kurtas",
+    products: [{ name: "Sherwani" }],
+  };
+  const second = {
+    name: "Men’s Kurtas",
+    slug: "mens-ethnic",
+    products: [{ name: "Kurta" }],
+  };
+
+  assert.deepEqual(deduplicateCollections([first, second]), [first, second]);
 });
 
 test("featured links use matching collection records and retain other collections", () => {

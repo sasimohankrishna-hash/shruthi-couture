@@ -139,15 +139,17 @@ function createCollectionCard(collection) {
 }
 
 function renderCollections(collections) {
+  const displayCollections =
+    window.CoutureCollectionNavigation.deduplicateCollections(collections);
   collectionGrid.replaceChildren();
-  createCollectionNavigation(collections);
-  if (collections.length === 0) {
+  createCollectionNavigation(displayCollections);
+  if (displayCollections.length === 0) {
     const empty = document.createElement("p");
     empty.className = "collection-empty";
     empty.textContent = "Our new collections are coming soon.";
     collectionGrid.append(empty);
   } else {
-    collections.forEach((collection) => {
+    displayCollections.forEach((collection) => {
       collectionGrid.append(createCollectionCard(collection));
     });
   }
@@ -455,7 +457,7 @@ window.addEventListener("storage", (event) => {
 
 renderCart();
 openCartFromUrl();
-api.getCollections()
+api.getCollections({ includeProducts: true })
   .then(renderCollections)
   .catch((error) => {
     renderCollections([]);
