@@ -168,6 +168,9 @@ function renderCart() {
   cartEmptyMessage.hidden = entries.length > 0;
   checkoutForm.hidden = entries.length === 0;
   orderButton.disabled = entries.length === 0 || checkoutSubmitting;
+  orderButton.textContent = store.needsOwnerConfirmation(entries)
+    ? "Send enquiry & continue to WhatsApp"
+    : "Place order & continue to WhatsApp";
   cartItemsElement.replaceChildren();
 
   entries.forEach((item) => {
@@ -282,6 +285,33 @@ function showWhatsAppSuccess(order) {
   if (popup) popup.opener = null;
 }
 
+function showWhatsAppEnquiry(customerName, customerPhone, items) {
+  const url = store.createWhatsAppEnquiryUrl(
+    customerName,
+    customerPhone,
+    items,
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = "Continue in WhatsApp";
+
+  checkoutResult.replaceChildren(
+    document.createTextNode(
+      "This is an enquiry only; no order has been created. ",
+    ),
+    link,
+  );
+  checkoutResult.hidden = false;
+  checkoutResult.classList.remove("is-error");
+  announce(
+    "Your enquiry is ready in WhatsApp. The owner will confirm price and availability.",
+  );
+  const popup = window.open(url, "_blank");
+  if (popup) popup.opener = null;
+}
+
 checkoutForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (checkoutSubmitting || cart.size === 0) return;
@@ -299,10 +329,15 @@ checkoutForm.addEventListener("submit", async (event) => {
         !Number.isInteger(item.quantity) ||
         item.quantity < 1 ||
         item.quantity > 1000 ||
-        item.quantity > item.stock,
+        (Number.isInteger(item.stock) && item.quantity > item.stock),
     )
   ) {
     announce("A selected quantity exceeds available stock. Update your bag and try again.", true);
+    return;
+  }
+
+  if (store.needsOwnerConfirmation(items)) {
+    showWhatsAppEnquiry(customerName, customerPhone, items);
     return;
   }
 
@@ -347,7 +382,6 @@ checkoutForm.addEventListener("submit", async (event) => {
     announce(error.message, true);
   } finally {
     checkoutSubmitting = false;
-    orderButton.textContent = "Place order & continue to WhatsApp";
     renderCart();
   }
 });

@@ -26,10 +26,10 @@ function updateBagCount() {
 function makeVariantLabel(variant) {
   const options = [variant.size, variant.color].filter(Boolean).join(" · ");
   const identifier = options || variant.sku || "Standard option";
-  const stockLabel = Number.isInteger(variant.stock) && variant.stock > 0
-    ? `${variant.stock} available`
-    : variant.stock === null
-      ? "Stock not set"
+  const stockLabel = variant.stock == null
+    ? "Availability to be confirmed"
+    : Number.isInteger(variant.stock) && variant.stock > 0
+      ? `${variant.stock} available`
       : "Out of stock";
   return `${identifier} · ${store.formatPrice(variant.price)} · ${stockLabel}`;
 }
@@ -64,12 +64,8 @@ function createProductCard(product, collection) {
   const description = document.createElement("p");
   description.textContent = product.description || "";
   const variants = Array.isArray(product.variants) ? product.variants : [];
-  const availableVariants = variants.filter(
-    (variant) =>
-      Number.isInteger(variant.stock) &&
-      variant.stock > 0 &&
-      Number.isFinite(Number(variant.price)) &&
-      Number(variant.price) > 0,
+  const availableVariants = variants.filter((variant) =>
+    store.canAddToBag(variant.stock),
   );
 
   let variantSelect = null;
@@ -86,7 +82,7 @@ function createProductCard(product, collection) {
       const option = document.createElement("option");
       option.value = variant.id;
       option.textContent = makeVariantLabel(variant);
-      option.disabled = !availableVariants.some((entry) => entry.id === variant.id);
+      option.disabled = !store.canAddToBag(variant.stock);
       variantSelect.append(option);
     });
     if (availableVariants.length > 0) {
@@ -118,23 +114,29 @@ function createProductCard(product, collection) {
         ? store.formatPrice(product.price)
         : "Price on request";
       availability.textContent = product.stock == null
-        ? "Stock is being updated"
+        ? "Availability will be confirmed"
         : product.stock < 1
           ? "Out of stock"
           : "";
-      quantityInput.max = String(productStockIsValid ? product.stock : 1);
-      addButton.disabled = !productPriceIsValid || !productStockIsValid;
+      quantityInput.max = String(productStockIsValid ? product.stock : 1000);
+      addButton.disabled = !store.canAddToBag(product.stock);
       return;
     }
 
     price.textContent =
       variant && Number.isFinite(Number(variant.price)) && Number(variant.price) > 0
         ? store.formatPrice(variant.price)
-        : variant?.price == null
-          ? "Price on request"
-          : "Currently unavailable";
-    availability.textContent = "";
-    quantityInput.max = String(variant?.stock > 0 ? variant.stock : 1);
+        : "Price on request";
+    availability.textContent = variant?.stock == null
+      ? "Availability will be confirmed"
+      : variant.stock < 1
+        ? "Out of stock"
+        : "";
+    quantityInput.max = String(
+      Number.isInteger(variant?.stock) && variant.stock > 0
+        ? variant.stock
+        : 1000,
+    );
     if (
       Number.isInteger(variant?.stock) &&
       variant.stock > 0 &&
@@ -142,9 +144,7 @@ function createProductCard(product, collection) {
     ) {
       quantityInput.value = String(variant.stock);
     }
-    addButton.disabled =
-      !variant ||
-      !availableVariants.some((entry) => entry.id === variant.id);
+    addButton.disabled = !variant || !store.canAddToBag(variant.stock);
   };
   const quantityLabel = document.createElement("label");
   quantityLabel.className = "variant-option-label";
@@ -324,56 +324,36 @@ productsGrid.addEventListener("click", (event) => {
   const variant = card.querySelector(".variant-option");
   const quantityInput = card.querySelector('input[type="number"]');
   const product = productData.find((item) => item.id === card.dataset.productId);
-  const selectedVariant = product?.variants.find(
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  const selectedVariant = variants.find(
     (entry) => entry.id === variant?.value,
   );
-  const hasVariants = Array.isArray(product?.variants) && product.variants.length > 0;
-  const itemPrice = hasVariants ? Number(selectedVariant?.price) : Number(product?.price);
-  const itemStock = hasVariants ? selectedVariant?.stock : product?.stock;
-  const quantity = Number(quantityInput.value);
-  if (
-    !product ||
-    (hasVariants && !selectedVariant) ||
-    !Number.isFinite(itemPrice) ||
-    itemPrice <= 0 ||
-    !Number.isInteger(itemStock) ||
-    itemStock < 1 ||
-    !Number.isInteger(quantity) ||
-    quantity < 1 ||
-    quantity > itemStock
-  ) {
+  const result = store.addCartItem(
+    store.getCart(),
+    product,
+    selectedVariant,
+    Number(quantityInput.value),
+  );
+  if (!result.ok) {
+    if (result.reason === "stock") {
+      showProductsMessage(
+        `Only ${result.available} of this option are currently available.`,
+        true,
+      );
+      return;
+    }
     showProductsMessage("Choose an available option and valid quantity.", true);
     return;
   }
 
-  const cart = new Map(
-    store.getCart().map((item) => [store.getCartItemKey(item), item]),
-  );
-  const cartItem = {
-    variantId: selectedVariant?.id || null,
-    productId: product.id,
-    title: product.name,
-    size: selectedVariant?.size || null,
-    color: selectedVariant?.color || null,
-    price: itemPrice,
-    stock: itemStock,
-    quantity: 0,
-  };
-  const cartItemKey = store.getCartItemKey(cartItem);
-  const existing = cart.get(cartItemKey);
-  const nextQuantity = (existing?.quantity || 0) + quantity;
-  if (nextQuantity > itemStock) {
-    showProductsMessage(
-      `Only ${itemStock} of this option are currently available.`,
-      true,
-    );
-    return;
-  }
-  cart.set(cartItemKey, { ...cartItem, quantity: nextQuantity });
   try {
-    store.saveCart([...cart.values()]);
+    store.saveCart(result.items);
     updateBagCount();
-    showProductsMessage(`${product.name} added to your bag.`);
+    showProductsMessage(
+      store.hasConfirmedPurchaseDetails(result.item)
+        ? `${product.name} added to your bag.`
+        : `${product.name} added to your bag. Price and availability will be confirmed by the owner.`,
+    );
   } catch (error) {
     showProductsMessage(`Your bag could not be updated: ${error.message}`, true);
   }
