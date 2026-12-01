@@ -38,6 +38,13 @@ function saveCart() {
   store.saveCart([...cart.values()]);
 }
 
+function clearCart() {
+  cart.clear();
+  saveCart();
+  renderCart();
+  checkoutForm.reset();
+}
+
 function updateCurrentNavigation() {
   const currentHash = window.location.hash || "#home";
   document
@@ -308,10 +315,21 @@ function showWhatsAppEnquiry(customerName, customerPhone, items) {
   checkoutResult.hidden = false;
   checkoutResult.classList.remove("is-error");
   announce(
-    "Your enquiry is ready in WhatsApp. The owner will confirm price and availability.",
+    "Review and send your enquiry in WhatsApp. The owner will confirm price and availability.",
   );
+  let enquiryHandedOff = false;
+  const clearAfterHandoff = () => {
+    if (enquiryHandedOff) return;
+    enquiryHandedOff = true;
+    clearCart();
+    announce("Enquiry opened in WhatsApp. No order has been created.");
+  };
+  link.addEventListener("click", clearAfterHandoff);
   const popup = window.open(url, "_blank");
-  if (popup) popup.opener = null;
+  if (popup) {
+    popup.opener = null;
+    clearAfterHandoff();
+  }
 }
 
 checkoutForm.addEventListener("submit", async (event) => {
@@ -371,10 +389,7 @@ checkoutForm.addEventListener("submit", async (event) => {
       );
     }
 
-    cart.clear();
-    saveCart();
-    renderCart();
-    checkoutForm.reset();
+    clearCart();
     showWhatsAppSuccess(order);
     announce(`Order ${order.id} created successfully.`);
   } catch (error) {

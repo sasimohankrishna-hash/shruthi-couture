@@ -10,11 +10,14 @@ const storeDataSource = fs.readFileSync(
 );
 
 function createStore(savedCart) {
+  let saved = JSON.stringify(savedCart);
   const storage = {
     getItem() {
-      return JSON.stringify(savedCart);
+      return saved;
     },
-    setItem() {},
+    setItem(key, value) {
+      saved = value;
+    },
   };
   const context = { window: { localStorage: storage } };
   vm.runInNewContext(storeDataSource, context);
@@ -247,6 +250,23 @@ test("saved items with known stock below the selected quantity are rejected", ()
       quantity: 2,
     },
   ]);
+
+  assert.equal(store.getCart().length, 0);
+});
+
+test("clearing the bag persists an empty cart for the next page load", () => {
+  const store = createStore([
+    {
+      variantId: null,
+      productId: "22222222-2222-4222-8222-222222222222",
+      title: "Bag item",
+      price: null,
+      stock: null,
+      quantity: 1,
+    },
+  ]);
+
+  store.saveCart([]);
 
   assert.equal(store.getCart().length, 0);
 });
