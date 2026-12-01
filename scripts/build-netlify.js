@@ -7,6 +7,7 @@ const FRONTEND_FILES = [
   "admin-auth.js",
   "admin.js",
   "admin-order-table.js",
+  "admin-product-visibility.js",
   "admin.css",
   "admin.html",
   "collection-navigation.js",
