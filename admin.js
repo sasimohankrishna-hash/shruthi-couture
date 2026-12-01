@@ -202,11 +202,15 @@ function renderCollections() {
   }
 
   collections.forEach((collection) => {
-    const card = makeElement("article", "catalogue-item");
+    const hasCoverImage = Boolean(collection.cover_image_url);
+    const card = makeElement(
+      "article",
+      `catalogue-item collection-admin-card${hasCoverImage ? "" : " collection-admin-card-no-image"}`,
+    );
     const image = document.createElement("img");
     image.alt = collection.name;
     image.loading = "lazy";
-    if (collection.cover_image_url) {
+    if (hasCoverImage) {
       image.src = collection.cover_image_url;
       image.addEventListener("error", () => {
         image.classList.add("image-unavailable");
