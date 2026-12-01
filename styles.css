@@ -1350,10 +1350,18 @@ button {
 
 @media (max-width: 760px) {
   .collection-page-header {
-    min-height: 72px;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 9px;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand brand"
+      "back bag";
+    row-gap: 8px;
     padding: 10px 16px;
+  }
+
+  .collection-page-header .brand {
+    grid-area: brand;
+    justify-self: center;
   }
 
   .collection-page-header .brand-name {
@@ -1366,10 +1374,21 @@ button {
 
   .collection-back-link,
   .collection-bag-link {
+    min-width: 0;
     min-height: 36px;
     gap: 5px;
     padding: 0 9px;
     font-size: 8px;
+  }
+
+  .collection-back-link {
+    grid-area: back;
+    justify-self: start;
+  }
+
+  .collection-bag-link {
+    grid-area: bag;
+    justify-self: end;
   }
 
   .products-main {
@@ -1404,22 +1423,28 @@ button {
 @media (max-width: 380px) {
   .collection-page-header {
     grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 4px;
+    row-gap: 6px;
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
-  .collection-page-header .brand {
-    grid-column: 1 / -1;
+  .collection-page-header .brand-name {
+    font-size: 17px;
   }
 
-  .collection-back-link {
-    grid-row: 2;
-    justify-self: start;
+  .collection-page-header .brand-mark {
+    width: 27px;
   }
 
+  .collection-page-header .brand-subtitle {
+    font-size: 5.5px;
+  }
+
+  .collection-back-link,
   .collection-bag-link {
-    grid-row: 2;
-    grid-column: 2;
-    justify-self: end;
+    gap: 4px;
+    padding: 0 7px;
+    font-size: 7px;
   }
 
   .products-grid {
